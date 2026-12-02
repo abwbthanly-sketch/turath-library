@@ -392,41 +392,86 @@ function vSearch(){
   ${n<BOOKS.filter(b=>!b.big).length?`<div class="banner">البحث في المتون يشمل الكتب المفتوحة فقط (${AR(n)} من ${AR(BOOKS.filter(b=>!b.big).length)}). <button class="link" data-act="loadall">حمّل كل الكتب للبحث الشامل (نحو ٢٤ ميغابايت)</button></div>`:''}
   ${BOOKS.some(b=>b.big)?`<div class="meta" style="margin-top:8px">الكتب الكبيرة (${esc(BOOKS.filter(b=>b.big).map(b=>b.title).join('، '))}) لا يشملها البحث الشامل ولا الباحث الذكي بعد؛ افتح الكتاب وابحث في فهرسه.</div>`:''}
   <div class="grid" style="margin-top:14px;grid-template-columns:1fr">${q.length<2?`<div class="card empty"><span class="catico light" style="margin:0 auto 12px">${ic('search')}</span><b style="color:var(--fg);font-size:18px">ابحث في المكتبة</b><br>جرّب: «إنما الأعمال بالنيات»، أو «لا ضرر ولا ضرار».</div>`:hits.length?hits.map(h=>`<button class="book hit" data-act="open" data-v="${h.b.id}" data-pi="${h.pi}"><span class="badge">${esc(h.b.title)} · ص${AR(h.b.pages?h.b.pages[h.pi].p:'')}${h.num?` · حديث ${AR(h.num)}`:''}</span><p>${esc(h.x)}</p></button>`).join('')+(S.more?'<div class="meta" style="text-align:center">عُرضت أول ٨٠ نتيجة. ضيّق البحث.</div>':''):'<div class="empty">لا نتائج</div>'}</div></section>`}
-/* ===== المصحف: نص مصحف المدينة (حفص) بالصفحات، واستماع بالروايات والقراء ===== */
-const MQ={api:'https://mp3quran.net/api/v3/',txt:'https://api.alquran.cloud/v1/page/'};
-S.mq={page:1,sur:1,rw:'',rec:'',pages:{},meta:null,err:'',rcs:null,busy:false,play:''};
+/* ===== المصحف: صفحة كاملة (حفص، ترقيم مصحف المدينة)، تحديد آيات، تفسير، استماع، والروايات والطرق ===== */
+const MQ={api:'https://mp3quran.net/api/v3/',txt:'https://api.alquran.cloud/v1/',ea:'https://everyayah.com/data/'};
+const MQ_REC=[['Alafasy_128kbps','مشاري العفاسي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد (مرتل)'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي (مرتل)'],['Abdurrahmaan_As-Sudais_192kbps','عبد الرحمن السديس'],['Saood_ash-Shuraym_128kbps','سعود الشريم'],['Maher_AlMuaiqly_128kbps','ماهر المعيقلي'],['Abu_Bakr_Ash-Shaatree_128kbps','أبو بكر الشاطري'],['Hudhaify_128kbps','علي الحذيفي']];
+S.mq={page:1,sur:1,rw:'',rec:'',pages:{},meta:null,err:'',rcs:null,busy:false,sel:[],tf:'ar.muyassar',tfList:null,tfOut:null,tfBusy:false,ear:MQ_REC[0][0],pl:'',showRw:false};
 const pad3=n=>String(n).padStart(3,'0');
+let MQA=null;
 async function mqJson(u){const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
 async function mqMeta(){const m=S.mq;if(m.meta||m.busy)return;m.busy=true;
   try{const [su,rw]=await Promise.all([mqJson(MQ.api+'suwar?language=ar'),mqJson(MQ.api+'riwayat?language=ar')]);m.meta={su:su.suwar||[],rw:rw.riwayat||[]};m.err=''}
   catch(e){m.err='تعذّر تحميل فهرس السور والروايات. تحقق من الإنترنت ثم حدّث الصفحة.'}
   m.busy=false;render();mqPage(m.page)}
-async function mqPage(n){const m=S.mq;n=Math.min(604,Math.max(1,n|0));if(n!==m.page)S._top=true;m.page=n;if(m.pages[n]){render();return}
-  render();try{const j=await mqJson(MQ.txt+n+'/quran-uthmani');m.pages[n]=j.data.ayahs||[];m.perr=''}catch(e){m.perr='تعذّر تحميل الصفحة. تحقق من الإنترنت.'}render()}
+async function mqPage(n){const m=S.mq;n=Math.min(604,Math.max(1,n|0));if(n!==m.page){S._top=true;m.sel=[];m.tfOut=null}m.page=n;if(m.pages[n]){mqSync();render();return}
+  render();try{const j=await mqJson(MQ.txt+'page/'+n+'/quran-uthmani');m.pages[n]=j.data.ayahs||[];m.perr=''}catch(e){m.perr='تعذّر تحميل الصفحة. تحقق من الإنترنت.'}mqSync();render()}
+function mqSync(){const m=S.mq,a=m.pages[m.page];if(a&&a[0]&&a[0].surah&&m.sur!==a[0].surah.number){m.sur=a[0].surah.number}}
 async function mqRecs(){const m=S.mq;m.rcs=null;m.rec='';if(!m.rw){render();return}
   try{const j=await mqJson(MQ.api+'reciters?language=ar&rewaya='+encodeURIComponent(m.rw)+'&sura='+m.sur);
     m.rcs=(j.reciters||[]).flatMap(r=>(r.moshaf||[]).filter(x=>(','+(x.surah_list||'')+',').includes(','+m.sur+',')).map(x=>({n:r.name,mn:x.name,srv:x.server})));m.err=''}
   catch(e){m.rcs=[];m.err='تعذّر تحميل قائمة القراء.'}render()}
+function mqStop(){if(MQA){try{MQA.pause()}catch(e){}MQA=null}S.mq.pl=''}
+function mqPlay(){const m=S.mq;const list=mqSelAyahs();if(!list.length){toast('حدّد آية أو أكثر أولًا');return}mqStop();let i=0;
+  const go=()=>{if(i>=list.length){mqStop();render();return}const a=list[i];MQA=new Audio(MQ.ea+m.ear+'/'+pad3(a.surah.number)+pad3(a.numberInSurah)+'.mp3');m.pl=a.surah.name+' آية '+AR(a.numberInSurah);render();
+    MQA.onended=()=>{i++;go()};MQA.onerror=()=>{mqStop();m.err='تعذّر تشغيل الصوت لهذا القارئ.';render()};MQA.play().catch(()=>{})};go()}
+const mqKey=a=>a.surah.number+':'+a.numberInSurah;
+function mqSelAyahs(){const m=S.mq;return (m.pages[m.page]||[]).filter(a=>m.sel.includes(mqKey(a)))}
+async function mqTafsir(){const m=S.mq,list=mqSelAyahs().slice(0,12);if(!list.length){toast('حدّد آية أو أكثر أولًا');return}
+  m.tfBusy=true;m.tfOut=null;render();
+  try{if(!m.tfList){try{const e=await mqJson(MQ.txt+'edition?format=text&language=ar&type=tafsir');m.tfList=(e.data||[]).map(x=>({id:x.identifier,n:x.name}))}catch(e){m.tfList=[{id:'ar.muyassar',n:'التفسير الميسر'},{id:'ar.jalalayn',n:'تفسير الجلالين'}]}}
+    const out=await Promise.all(list.map(a=>mqJson(MQ.txt+'ayah/'+a.surah.number+':'+a.numberInSurah+'/'+m.tf).then(j=>({a,t:(j.data&&j.data.text)||''}))));
+    m.tfOut=out}catch(e){m.tfOut=[];m.err='تعذّر تحميل التفسير. تحقق من الإنترنت.'}
+  m.tfBusy=false;render()}
+const MQ_QURRA=[
+ ['نافع المدني','قالون (من طريق أبي نشيط والحلواني)، ورش (من طريق الأزرق والأصبهاني)'],
+ ['ابن كثير المكي','البزّي، قنبل'],
+ ['أبو عمرو البصري','الدوري، السوسي'],
+ ['ابن عامر الدمشقي','هشام، ابن ذكوان'],
+ ['عاصم الكوفي','شعبة، حفص (من طريق عبيد بن الصباح في الشاطبية، وعمرو بن الصباح في الطيبة)'],
+ ['حمزة الكوفي','خلف، خلّاد'],
+ ['الكسائي','أبو الحارث، الدوري'],
+ ['أبو جعفر المدني','ابن وردان، ابن جمّاز'],
+ ['يعقوب الحضرمي','رويس، روح'],
+ ['خلف العاشر','إسحاق الوراق، إدريس الحدّاد']];
 function vQuran(){const m=S.mq;if(!m.meta&&!m.busy&&!m.err)setTimeout(mqMeta,0);
   const su=m.meta?m.meta.su:[],ay=m.pages[m.page]||[];let cur=0,html='';
-  for(const a of ay){const sn=a.surah&&a.surah.number;if(sn!==cur){cur=sn;if(a.numberInSurah===1)html+=`<div class="chap" style="text-align:center;font-size:1.25em;margin:14px 0 6px">${esc(a.surah.name)}</div>`}
-    html+=`<span class="mq-a">${esc(a.text)} <span class="hnum">${AR(a.numberInSurah)}</span> </span>`}
+  for(const a of ay){const sn=a.surah&&a.surah.number;if(sn!==cur){cur=sn;if(a.numberInSurah===1)html+=`<div class="chap" style="text-align:center;font-size:1.1em;margin:10px 0 6px;border:1px solid var(--gold);border-radius:8px;padding:4px">${esc(a.surah.name)}</div>`}
+    const on=m.sel.includes(mqKey(a));html+=`<span class="mq-a" role="button" tabindex="0" data-mqa="${mqKey(a)}" style="cursor:pointer;border-radius:6px;${on?'background:var(--hl-yellow);':''}">${esc(a.text)} <span class="hnum">${AR(a.numberInSurah)}</span> </span>`}
   const rwSel=m.meta?m.meta.rw.map(r=>`<option value="${r.id}" ${String(r.id)===String(m.rw)?'selected':''}>${esc(r.name)}</option>`).join(''):'';
   const recSel=(m.rcs||[]).map((r,i)=>`<option value="${i}" ${String(i)===String(m.rec)?'selected':''}>${esc(r.n)} — ${esc(r.mn)}</option>`).join('');
-  const rc=m.rcs&&m.rec!==''?m.rcs[+m.rec]:null;
+  const rc=m.rcs&&m.rec!==''?m.rcs[+m.rec]:null;const n=m.sel.length;
+  const tfOpts=(m.tfList||[{id:'ar.muyassar',n:'التفسير الميسر'},{id:'ar.jalalayn',n:'تفسير الجلالين'}]).map(x=>`<option value="${x.id}" ${x.id===m.tf?'selected':''}>${esc(x.n)}</option>`).join('');
   return `<section class="sec pad">${secHead('quran','المصحف')}
   ${m.err?`<div class="banner" role="alert">${esc(m.err)}</div>`:''}
   <div class="card"><div class="row" style="gap:8px">
    <select class="field" id="m_sur" style="flex:2" aria-label="السورة">${su.map(x=>`<option value="${x.id}" ${x.id==m.sur?'selected':''}>${AR(x.id)}. ${esc(x.name)}</option>`).join('')||'<option>جارٍ التحميل…</option>'}</select>
    <input class="field" id="m_pg" type="number" min="1" max="604" value="${m.page}" style="flex:1;min-width:84px" aria-label="رقم الصفحة"></div>
    <div class="row" style="margin-top:8px;justify-content:space-between"><button class="btn sm" data-mq="next">الصفحة التالية ›</button><span class="meta">صفحة ${AR(m.page)} من ${AR(604)}</span><button class="btn sm" data-mq="prev">‹ الصفحة السابقة</button></div></div>
-  <div class="card"><div class="page-in" style="font-family:'Amiri Quran','Amiri',serif;font-size:${S.size||24}px;line-height:2.3;text-align:justify">${m.perr?`<div class="banner">${esc(m.perr)}</div>`:(html||'<div class="empty">جارٍ تحميل الصفحة…</div>')}</div>
-   <div class="meta" style="margin-top:10px">النص برواية حفص عن عاصم بالرسم العثماني، مقسّم على صفحات مصحف المدينة (٦٠٤ صفحة). مصدر النص: واجهة alquran.cloud، وهو غير مراجع من مجمع الملك فهد، فلا يُعتمد للمراجعة النهائية.</div></div>
-  <div class="card"><h2 style="margin:0 0 8px;font-size:17px">الاستماع بالروايات والقراء</h2>
-   <div class="meta" style="margin-bottom:8px">اختر الرواية ثم القارئ للسورة المحددة أعلاه. الأصوات من mp3quran.net. نص المصحف المعروض حفص فقط، أما الروايات الأخرى فصوتية.</div>
+  <div class="card" style="padding:12px"><div class="meta" style="margin-bottom:6px">اضغط على آية أو أكثر لتحديدها، ثم اختر ما تريد.</div>
+   <div class="page-in" style="max-width:640px;border:1px solid var(--gold);border-radius:10px;padding:14px 12px;font-family:'Amiri Quran','Amiri',serif;font-size:${S.size||24}px;line-height:2.3;text-align:justify;background:color-mix(in srgb,var(--gold) 5%,var(--surface))">${m.perr?`<div class="banner">${esc(m.perr)}</div>`:(html||'<div class="empty">جارٍ تحميل الصفحة…</div>')}</div>
+   <div class="row" style="position:sticky;bottom:0;background:var(--surface);padding:10px 0 2px;margin-top:10px;border-top:1px solid var(--line);gap:8px">
+    <span class="meta">${n?'المحدد: '+AR(n)+' آية':'لم تحدّد آيات'}</span>
+    <button class="btn sm primary" data-mq="tafsir" ${n?'':'disabled'}>تفسير</button>
+    <button class="btn sm primary" data-mq="play" ${n?'':'disabled'}>استماع</button>
+    <button class="btn sm" data-mq="copy" ${n?'':'disabled'}>نسخ</button>
+    <button class="btn sm" data-mq="all">تحديد الصفحة</button>
+    <button class="btn sm" data-mq="clear" ${n?'':'disabled'}>مسح</button></div>
+   <div class="meta" style="margin-top:8px">النص برواية حفص عن عاصم بالرسم العثماني على صفحات مصحف المدينة (٦٠٤ صفحة). مصدره واجهة alquran.cloud وليس مجمع الملك فهد مباشرة، فلا يُعتمد للمراجعة النهائية.</div></div>
+  ${m.pl?`<div class="card"><b>يُشغَّل الآن:</b> ${esc(m.pl)} <button class="btn sm" data-mq="stop">إيقاف</button></div>`:''}
+  <div class="card"><h2 style="margin:0 0 8px;font-size:17px">قارئ الآيات المحددة</h2>
+   <select class="field" id="m_ear" aria-label="القارئ">${MQ_REC.map(([k,v])=>`<option value="${k}" ${k===m.ear?'selected':''}>${esc(v)}</option>`).join('')}</select>
+   <div class="meta" style="margin-top:6px">استماع الآيات بصوت قراء رواية حفص، آية آية بالتتابع.</div></div>
+  ${m.tfBusy?'<div class="card empty">جارٍ تحميل التفسير…</div>':m.tfOut?`<div class="card"><h2 style="margin:0 0 8px;font-size:17px">التفسير</h2>
+   <select class="field" id="m_tf" aria-label="التفسير">${tfOpts}</select>
+   ${m.tfOut.map(o=>`<div style="margin-top:12px"><div class="badge">${esc(o.a.surah.name)} · آية ${AR(o.a.numberInSurah)}</div><div style="font-family:'Amiri Quran','Amiri',serif;font-size:20px;line-height:2">${esc(o.a.text)}</div><p style="line-height:2;margin:6px 0 0">${esc(o.t)}</p></div>`).join('')||'<div class="empty">لا يوجد تفسير.</div>'}</div>`:''}
+  <div class="card"><h2 style="margin:0 0 8px;font-size:17px">الاستماع بالروايات</h2>
+   <div class="meta" style="margin-bottom:8px">اختر الرواية ثم القارئ للسورة الحالية، وتظهر الطريق في اسم المصحف إن ذُكرت. الأصوات من mp3quran.net.</div>
    <select class="field" id="m_rw" aria-label="الرواية"><option value="">اختر الرواية</option>${rwSel}</select>
    <select class="field" id="m_rec" style="margin-top:8px" aria-label="القارئ" ${m.rcs&&m.rcs.length?'':'disabled'}><option value="">${m.rw?(m.rcs?(m.rcs.length?'اختر القارئ':'لا يوجد قارئ لهذه السورة بهذه الرواية'):'جارٍ تحميل القراء…'):'اختر الرواية أولًا'}</option>${recSel}</select>
-   ${rc?`<audio controls autoplay preload="none" style="width:100%;margin-top:10px" src="${esc(rc.srv.replace(/\/?$/,'/')+pad3(m.sur)+'.mp3')}"></audio>`:''}</div></section>`}
+   ${rc?`<audio controls autoplay preload="none" style="width:100%;margin-top:10px" src="${esc(rc.srv.replace(/\/?$/,'/')+pad3(m.sur)+'.mp3')}"></audio>`:''}</div>
+  <details class="card"><summary style="cursor:pointer;font-weight:600">القراء العشرة ورواتهم وطرقهم</summary>
+   <div class="meta" style="margin:8px 0">تعريف مختصر. الطرق المذكورة هي المشهورة في الشاطبية والطيبة، وللتفصيل يُرجع إلى كتب القراءات وأهل الإقراء.</div>
+   ${MQ_QURRA.map(([q,r])=>`<div class="trow" style="display:block"><b>${esc(q)}</b><div class="meta">${esc(r)}</div></div>`).join('')}</details></section>`}
 
 // ---- الباحث الذكي: بحث لفظي في نصوص المكتبة يستدعيه Claude، ثم يجيب منه مع أرقام مصادر ----
 const STOPN=new Set(['من','في','على','عن','الي','ما','ماذا','هل','كيف','هو','هي','ان','لا','التي','الذي','هذا','هذه','عند','بين','كان','قال','عليه','حديث','احاديث','الحديث','الاحاديث','ورد','وردت']);
@@ -772,8 +817,19 @@ document.addEventListener('change',e=>{const t=e.target,m=S.mq;if(!t||!t.id)retu
   if(t.id==='m_sur'){m.sur=+t.value;const x=(m.meta&&m.meta.su||[]).find(y=>y.id==m.sur);if(x&&x.start_page)mqPage(+x.start_page);if(m.rw)mqRecs()}
   else if(t.id==='m_pg'){mqPage(+t.value)}
   else if(t.id==='m_rw'){m.rw=t.value;mqRecs()}
-  else if(t.id==='m_rec'){m.rec=t.value;render()}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mq]');if(!b)return;const m=S.mq;if(b.dataset.mq==='next')mqPage(m.page+1);else if(b.dataset.mq==='prev')mqPage(m.page-1)});
+  else if(t.id==='m_rec'){m.rec=t.value;render()}
+  else if(t.id==='m_ear'){m.ear=t.value}
+  else if(t.id==='m_tf'){m.tf=t.value;mqTafsir()}});
+document.addEventListener('click',e=>{const m=S.mq;const ay=e.target.closest('[data-mqa]');
+  if(ay){const k=ay.dataset.mqa,i=m.sel.indexOf(k);if(i<0)m.sel.push(k);else m.sel.splice(i,1);m.tfOut=null;render();return}
+  const b=e.target.closest('[data-mq]');if(!b)return;const d=b.dataset.mq;
+  if(d==='next')mqPage(m.page+1);else if(d==='prev')mqPage(m.page-1);
+  else if(d==='all'){m.sel=(m.pages[m.page]||[]).map(mqKey);m.tfOut=null;render()}
+  else if(d==='clear'){m.sel=[];m.tfOut=null;render()}
+  else if(d==='tafsir')mqTafsir();
+  else if(d==='play')mqPlay();
+  else if(d==='stop'){mqStop();render()}
+  else if(d==='copy'){const t=mqSelAyahs().map(a=>a.text+' ﴿'+a.numberInSurah+'﴾').join(' ');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ')).catch(()=>toast('تعذّر النسخ'))}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.dataset.form;
   if(f==='addbook'){S.srv.url?addBookSrv():addBook();return}
