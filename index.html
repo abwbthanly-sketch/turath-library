@@ -206,6 +206,18 @@ select.field{max-width:100%;background:var(--surface);color:var(--fg);border:1px
 .mm-node{display:inline-block;border:1.5px solid var(--accent,#c9a24b);border-radius:10px;padding:4px 10px;font-weight:700;position:relative}
 .mm-leaf{position:relative;display:block;text-align:right;font:inherit;font-size:14px;background:none;border:0;color:var(--fg);padding:3px 4px}
 .mm-q .mm-leaf{opacity:.75}.mm-src{cursor:pointer;border-radius:8px}.mm-src:hover{background:var(--card2,rgba(127,127,127,.12))}
+
+.main:has(.mqwrap){overflow:hidden;padding:0}
+.mqwrap{position:relative;display:flex;flex-direction:column;gap:6px;height:100%;padding:6px 8px 8px;box-sizing:border-box;max-width:680px;margin-inline:auto}
+.mq-top{display:flex;gap:6px;align-items:center}.mq-top select{flex:1;min-width:0;padding:6px}.mq-top input{width:64px;padding:6px;text-align:center}
+.mq-box{flex:1;min-height:0;overflow:hidden;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--gold) 5%,var(--surface));display:flex;align-items:center;justify-content:center}
+.mq-text{width:100%;font-family:'Amiri Quran','Amiri',serif;line-height:2.05;text-align:justify;text-align-last:center}
+.mq-a{cursor:pointer;border-radius:6px}.mq-a.on{background:var(--hl-yellow)}
+.mq-ch{text-align:center;font-size:1.05em;margin:2px 0 4px;border:1px solid var(--gold);border-radius:8px;padding:1px 4px;text-align-last:center}
+.mq-info{display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#777)}
+.mq-bar{display:flex;gap:4px}.mq-bar .btn{flex:1;padding-inline:2px;min-width:0}
+.mq-sheet{position:absolute;inset:0;z-index:5;background:var(--surface);overflow-y:auto;padding:10px 12px 20px;border-radius:10px}
+.mq-sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;position:sticky;top:0;background:var(--surface);padding:4px 0}
 </style>
 <div id="shell"></div>
 <script>
@@ -433,45 +445,55 @@ const MQ_QURRA=[
  ['أبو جعفر المدني','ابن وردان، ابن جمّاز'],
  ['يعقوب الحضرمي','رويس، روح'],
  ['خلف العاشر','إسحاق الوراق، إدريس الحدّاد']];
-function vQuran(){const m=S.mq;if(!m.meta&&!m.busy&&!m.err)setTimeout(mqMeta,0);
+function mqFit(){const w=document.querySelector('.mqwrap');if(!w)return;const main=w.closest('.main');if(main)w.style.height=main.clientHeight+'px';
+  const box=w.querySelector('.mq-box'),t=w.querySelector('.mq-text');if(!box||!t)return;
+  let lo=13,hi=Math.min(44,Math.max(16,box.clientWidth/9));
+  for(let i=0;i<8;i++){const mid=(lo+hi)/2;t.style.fontSize=mid+'px';if(t.offsetHeight<=box.clientHeight)lo=mid;else hi=mid}
+  t.style.fontSize=Math.floor(lo*10)/10+'px';const over=t.offsetHeight>box.clientHeight+1;box.style.overflowY=over?'auto':'hidden';box.style.alignItems=over?'flex-start':'center'}
+window.addEventListener('resize',()=>{if(S.tab==='quran')mqFit()});window.addEventListener('orientationchange',()=>setTimeout(()=>{if(S.tab==='quran')mqFit()},250));
+(function(){let x0=null,y0=0;document.addEventListener('touchstart',e=>{const b=e.target.closest&&e.target.closest('.mq-box');if(!b){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){const m=S.mq;if(dx<0)mqPage(m.page+1);else mqPage(m.page-1)}},{passive:true})})();
+function vQuran(){const m=S.mq;if(!m.meta&&!m.busy&&!m.err)setTimeout(mqMeta,0);setTimeout(mqFit,0);
   const su=m.meta?m.meta.su:[],ay=m.pages[m.page]||[];let cur=0,html='';
-  for(const a of ay){const sn=a.surah&&a.surah.number;if(sn!==cur){cur=sn;if(a.numberInSurah===1)html+=`<div class="chap" style="text-align:center;font-size:1.1em;margin:10px 0 6px;border:1px solid var(--gold);border-radius:8px;padding:4px">${esc(a.surah.name)}</div>`}
-    const on=m.sel.includes(mqKey(a));html+=`<span class="mq-a" role="button" tabindex="0" data-mqa="${mqKey(a)}" style="cursor:pointer;border-radius:6px;${on?'background:var(--hl-yellow);':''}">${esc(a.text)} <span class="hnum">${AR(a.numberInSurah)}</span> </span>`}
+  for(const a of ay){const sn=a.surah&&a.surah.number;if(sn!==cur){cur=sn;if(a.numberInSurah===1)html+=`<div class="mq-ch">${esc(a.surah.name)}</div>`}
+    const on=m.sel.includes(mqKey(a));html+=`<span class="mq-a${on?' on':''}" role="button" tabindex="0" data-mqa="${mqKey(a)}">${esc(a.text)} <span class="hnum">${AR(a.numberInSurah)}</span> </span>`}
   const rwSel=m.meta?m.meta.rw.map(r=>`<option value="${r.id}" ${String(r.id)===String(m.rw)?'selected':''}>${esc(r.name)}</option>`).join(''):'';
   const recSel=(m.rcs||[]).map((r,i)=>`<option value="${i}" ${String(i)===String(m.rec)?'selected':''}>${esc(r.n)} — ${esc(r.mn)}</option>`).join('');
   const rc=m.rcs&&m.rec!==''?m.rcs[+m.rec]:null;const n=m.sel.length;
   const tfOpts=(m.tfList||[{id:'ar.muyassar',n:'التفسير الميسر'},{id:'ar.jalalayn',n:'تفسير الجلالين'}]).map(x=>`<option value="${x.id}" ${x.id===m.tf?'selected':''}>${esc(x.n)}</option>`).join('');
-  return `<section class="sec pad">${secHead('quran','المصحف')}
-  ${m.err?`<div class="banner" role="alert">${esc(m.err)}</div>`:''}
-  <div class="card"><div class="row" style="gap:8px">
-   <select class="field" id="m_sur" style="flex:2" aria-label="السورة">${su.map(x=>`<option value="${x.id}" ${x.id==m.sur?'selected':''}>${AR(x.id)}. ${esc(x.name)}</option>`).join('')||'<option>جارٍ التحميل…</option>'}</select>
-   <input class="field" id="m_pg" type="number" min="1" max="604" value="${m.page}" style="flex:1;min-width:84px" aria-label="رقم الصفحة"></div>
-   <div class="row" style="margin-top:8px;justify-content:space-between"><button class="btn sm" data-mq="next">الصفحة التالية ›</button><span class="meta">صفحة ${AR(m.page)} من ${AR(604)}</span><button class="btn sm" data-mq="prev">‹ الصفحة السابقة</button></div></div>
-  <div class="card" style="padding:12px"><div class="meta" style="margin-bottom:6px">اضغط على آية أو أكثر لتحديدها، ثم اختر ما تريد.</div>
-   <div class="page-in" style="max-width:640px;border:1px solid var(--gold);border-radius:10px;padding:14px 12px;font-family:'Amiri Quran','Amiri',serif;font-size:${S.size||24}px;line-height:2.3;text-align:justify;background:color-mix(in srgb,var(--gold) 5%,var(--surface))">${m.perr?`<div class="banner">${esc(m.perr)}</div>`:(html||'<div class="empty">جارٍ تحميل الصفحة…</div>')}</div>
-   <div class="row" style="position:sticky;bottom:0;background:var(--surface);padding:10px 0 2px;margin-top:10px;border-top:1px solid var(--line);gap:8px">
-    <span class="meta">${n?'المحدد: '+AR(n)+' آية':'لم تحدّد آيات'}</span>
-    <button class="btn sm primary" data-mq="tafsir" ${n?'':'disabled'}>تفسير</button>
-    <button class="btn sm primary" data-mq="play" ${n?'':'disabled'}>استماع</button>
-    <button class="btn sm" data-mq="copy" ${n?'':'disabled'}>نسخ</button>
-    <button class="btn sm" data-mq="all">تحديد الصفحة</button>
-    <button class="btn sm" data-mq="clear" ${n?'':'disabled'}>مسح</button></div>
-   <div class="meta" style="margin-top:8px">النص برواية حفص عن عاصم بالرسم العثماني على صفحات مصحف المدينة (٦٠٤ صفحة). مصدره واجهة alquran.cloud وليس مجمع الملك فهد مباشرة، فلا يُعتمد للمراجعة النهائية.</div></div>
-  ${m.pl?`<div class="card"><b>يُشغَّل الآن:</b> ${esc(m.pl)} <button class="btn sm" data-mq="stop">إيقاف</button></div>`:''}
-  <div class="card"><h2 style="margin:0 0 8px;font-size:17px">قارئ الآيات المحددة</h2>
-   <select class="field" id="m_ear" aria-label="القارئ">${MQ_REC.map(([k,v])=>`<option value="${k}" ${k===m.ear?'selected':''}>${esc(v)}</option>`).join('')}</select>
-   <div class="meta" style="margin-top:6px">استماع الآيات بصوت قراء رواية حفص، آية آية بالتتابع.</div></div>
-  ${m.tfBusy?'<div class="card empty">جارٍ تحميل التفسير…</div>':m.tfOut?`<div class="card"><h2 style="margin:0 0 8px;font-size:17px">التفسير</h2>
+  let sheet='';
+  if(m.sheet==='tafsir')sheet=`<div class="mq-sheet"><div class="mq-sh"><b>التفسير</b><button class="btn sm" data-mq="sheet0">إغلاق ✕</button></div>
    <select class="field" id="m_tf" aria-label="التفسير">${tfOpts}</select>
-   ${m.tfOut.map(o=>`<div style="margin-top:12px"><div class="badge">${esc(o.a.surah.name)} · آية ${AR(o.a.numberInSurah)}</div><div style="font-family:'Amiri Quran','Amiri',serif;font-size:20px;line-height:2">${esc(o.a.text)}</div><p style="line-height:2;margin:6px 0 0">${esc(o.t)}</p></div>`).join('')||'<div class="empty">لا يوجد تفسير.</div>'}</div>`:''}
-  <div class="card"><h2 style="margin:0 0 8px;font-size:17px">الاستماع بالروايات</h2>
+   ${m.tfBusy?'<div class="empty">جارٍ تحميل التفسير…</div>':(m.tfOut||[]).map(o=>`<div style="margin-top:12px"><div class="badge">${esc(o.a.surah.name)} · آية ${AR(o.a.numberInSurah)}</div><div style="font-family:'Amiri Quran','Amiri',serif;font-size:20px;line-height:2">${esc(o.a.text)}</div><p style="line-height:2;margin:6px 0 0">${esc(o.t)}</p></div>`).join('')||(m.tfOut?'<div class="empty">لا يوجد تفسير.</div>':'')}</div>`;
+  else if(m.sheet==='more')sheet=`<div class="mq-sheet"><div class="mq-sh"><b>القارئ والروايات</b><button class="btn sm" data-mq="sheet0">إغلاق ✕</button></div>
+   <h3 style="margin:6px 0">قارئ الآيات المحددة (حفص)</h3>
+   <select class="field" id="m_ear" aria-label="القارئ">${MQ_REC.map(([k,v])=>`<option value="${k}" ${k===m.ear?'selected':''}>${esc(v)}</option>`).join('')}</select>
+   <div class="meta" style="margin:4px 0 12px">يقرأ زر «استماع» الآيات المحددة آية آية بصوت هذا القارئ.</div>
+   <h3 style="margin:6px 0">الاستماع بالروايات</h3>
    <div class="meta" style="margin-bottom:8px">اختر الرواية ثم القارئ للسورة الحالية، وتظهر الطريق في اسم المصحف إن ذُكرت. الأصوات من mp3quran.net.</div>
    <select class="field" id="m_rw" aria-label="الرواية"><option value="">اختر الرواية</option>${rwSel}</select>
    <select class="field" id="m_rec" style="margin-top:8px" aria-label="القارئ" ${m.rcs&&m.rcs.length?'':'disabled'}><option value="">${m.rw?(m.rcs?(m.rcs.length?'اختر القارئ':'لا يوجد قارئ لهذه السورة بهذه الرواية'):'جارٍ تحميل القراء…'):'اختر الرواية أولًا'}</option>${recSel}</select>
-   ${rc?`<audio controls autoplay preload="none" style="width:100%;margin-top:10px" src="${esc(rc.srv.replace(/\/?$/,'/')+pad3(m.sur)+'.mp3')}"></audio>`:''}</div>
-  <details class="card"><summary style="cursor:pointer;font-weight:600">القراء العشرة ورواتهم وطرقهم</summary>
-   <div class="meta" style="margin:8px 0">تعريف مختصر. الطرق المذكورة هي المشهورة في الشاطبية والطيبة، وللتفصيل يُرجع إلى كتب القراءات وأهل الإقراء.</div>
-   ${MQ_QURRA.map(([q,r])=>`<div class="trow" style="display:block"><b>${esc(q)}</b><div class="meta">${esc(r)}</div></div>`).join('')}</details></section>`}
+   ${rc?`<audio controls autoplay preload="none" style="width:100%;margin-top:10px" src="${esc(rc.srv.replace(/\/?$/,'/')+pad3(m.sur)+'.mp3')}"></audio>`:''}
+   <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">القراء العشرة ورواتهم وطرقهم</summary>
+    <div class="meta" style="margin:8px 0">تعريف مختصر. الطرق المذكورة هي المشهورة في الشاطبية والطيبة، وللتفصيل يُرجع إلى كتب القراءات وأهل الإقراء.</div>
+    ${MQ_QURRA.map(([q,r])=>`<div class="trow" style="display:block"><b>${esc(q)}</b><div class="meta">${esc(r)}</div></div>`).join('')}</details>
+   <div class="meta" style="margin-top:10px">النص برواية حفص عن عاصم بالرسم العثماني على صفحات مصحف المدينة (٦٠٤ صفحة). مصدره واجهة alquran.cloud وليس مجمع الملك فهد مباشرة، فلا يُعتمد للمراجعة النهائية.</div></div>`;
+  return `<section class="sec mqwrap">
+  <div class="mq-top"><button class="btn sm" data-mq="prev">السابقة</button>
+   <select class="field" id="m_sur" aria-label="السورة">${su.map(x=>`<option value="${x.id}" ${x.id==m.sur?'selected':''}>${AR(x.id)}. ${esc(x.name)}</option>`).join('')||'<option>جارٍ التحميل…</option>'}</select>
+   <input class="field" id="m_pg" type="number" min="1" max="604" value="${m.page}" aria-label="رقم الصفحة">
+   <button class="btn sm" data-mq="next">التالية</button></div>
+  ${m.err?`<div class="banner" role="alert" style="margin:0">${esc(m.err)}</div>`:''}
+  <div class="mq-box">${m.perr?`<div class="banner">${esc(m.perr)}</div>`:(html?`<div class="mq-text">${html}</div>`:'<div class="empty">جارٍ تحميل الصفحة…</div>')}</div>
+  <div class="mq-info"><span>${m.pl?'يُشغَّل: '+esc(m.pl):(n?'المحدد: '+AR(n)+' آية':'اضغط آية لتحديدها')}</span><span>صفحة ${AR(m.page)} من ${AR(604)}</span></div>
+  <div class="mq-bar">
+   <button class="btn sm primary" data-mq="tafsir" ${n?'':'disabled'}>تفسير</button>
+   ${m.pl?'<button class="btn sm primary" data-mq="stop">إيقاف</button>':`<button class="btn sm primary" data-mq="play" ${n?'':'disabled'}>استماع</button>`}
+   <button class="btn sm" data-mq="copy" ${n?'':'disabled'}>نسخ</button>
+   <button class="btn sm" data-mq="all">الصفحة</button>
+   <button class="btn sm" data-mq="clear" ${n?'':'disabled'}>مسح</button>
+   <button class="btn sm" data-mq="more">المزيد</button></div>
+  ${sheet}</section>`}
 
 // ---- الباحث الذكي: بحث لفظي في نصوص المكتبة يستدعيه Claude، ثم يجيب منه مع أرقام مصادر ----
 const STOPN=new Set(['من','في','على','عن','الي','ما','ماذا','هل','كيف','هو','هي','ان','لا','التي','الذي','هذا','هذه','عند','بين','كان','قال','عليه','حديث','احاديث','الحديث','الاحاديث','ورد','وردت']);
@@ -503,24 +525,34 @@ function packHits(hits){return hits.map(h=>{const k=h.b.id+'|'+h.p.id;let n=cite
 const textBooks=()=>BOOKS.filter(b=>!b.big&&(!b.custom||b.server||b.src.kind==='text'));
 const aiPool=()=>BOOKS.filter(b=>b.big?!b.custom:(!b.custom||b.server||b.src.kind==='text'));
 const aiSel=()=>{const pool=aiPool();if(!S.aiSel)return pool.filter(b=>!b.big);return pool.filter(b=>S.aiSel.includes(b.id))};
-const aiRules=()=>`أنت «الباحث الذكي» في مكتبة تراثية. قواعدك:
+const AICATS=['hadith','fiqh','aqeeda','seera','lang','quran','raqaiq'];
+const aiCat=b=>b.category||'hadith';
+function aiScope(m){
+  if(S.aiSel)return aiSel();
+  const cats=(m&&m.cats&&m.cats.length)?m.cats:['hadith','fiqh'];
+  const pool=aiPool().filter(b=>!b.big&&cats.includes(aiCat(b)));
+  pool.sort((a,b)=>cats.indexOf(aiCat(a))-cats.indexOf(aiCat(b))||(a.npages||0)-(b.npages||0));
+  const out=[];let tot=0;for(const b of pool){if(tot+(b.npages||0)>35000&&out.length)continue;out.push(b);tot+=(b.npages||0)}
+  return out}
+const aiRules=(sc)=>`أنت «الباحث الذكي» في مكتبة تراثية. قواعدك:
 ١. السائل قد يتكلم بالعامية أو بكلام غير دقيق: افهم مقصوده وأجبه بفصحى مبسطة.
 ٢. أجب فقط من النصوص المرفقة بالسؤال، ولا تجب من حفظك. اختر منها الأنسب للسؤال ولا تذكر ما لا يخصه.
 ٣. انقل نص الحديث أو العبارة كما ورد دون تغيير، وبعد كل نقل أو معلومة اكتب رقم المصدر بين قوسين مربعين هكذا [3]. لا تذكر رقمًا لم يرد في النصوص.
 ٤. إن كانت النصوص لا تجيب السؤال فقل صراحةً: لم أجد في المكتبة الحالية ما يجيب عن هذا. وإن وجدت نصوصًا قريبة من الموضوع ولا تجيب تمامًا فاذكرها وبيّن حدّها.
-٥. الكتب المتاحة: ${aiSel().map(b=>b.title).join('، ')}. نصوصها غير مراجَعة بشريًا وبلا تشكيل وقد يكون فيها خطأ، فنبّه إلى ذلك إن اعتمد جوابك على نص واحد.
+٥. الكتب التي بُحث فيها: ${(sc||aiSel()).slice(0,45).map(b=>b.title).join('، ')}. نصوصها غير مراجَعة بشريًا وبلا تشكيل وقد يكون فيها خطأ، فنبّه إلى ذلك إن اعتمد جوابك على نص واحد.
 ٦. لا تحكم على صحة حديث ولا تُفتِ في مسألة؛ اعرض ما وجدت واترك الحكم لأهل العلم.
 ٧. اكتب بالعربية، موجزًا ومرتبًا.`;
 const expandPrompt=(q,prev)=>`الناس يسألون بالعامية أو بكلام غير دقيق. افهم مقصود السؤال، ثم حوّله إلى كلمات بحث بالعربية الفصحى كما ترد في كتب الحديث والسنن وعناوين أبوابها.
-أعد JSON فقط بهذا الشكل: {"intent":"المقصود في جملة قصيرة","queries":["...","..."]}
+أعد JSON فقط بهذا الشكل: {"intent":"المقصود في جملة قصيرة","queries":["...","..."],"cats":["hadith","fiqh"]}
 - من ٣ إلى ٦ استعلامات، كل منها ٢ إلى ٤ كلمات مفتاحية، بلا ألفاظ عامة مثل (حديث، ما، هل، وش).
 - نوّع بينها: ألفاظ الحديث المتوقعة، ومرادفات، واسم الباب أو الكتاب الفقهي المناسب (مثل «المسح على الخفين»، «كتاب الطهارة»).
+- cats: واحد إلى ثلاثة من: hadith (الحديث وشروحه)، fiqh (الفقه والأصول)، aqeeda (العقيدة والفرق)، seera (السيرة والتاريخ والتراجم)، lang (اللغة والنحو والأدب)، quran (التفسير والقراءات)، raqaiq (الزهد والرقائق). اختر ما يناسب السؤال فقط.
 - لا تُضمّن شرحًا ولا حكمًا.
 أمثلة على تحويل العامية:
-«كم مرة أغسل وجهي في الوضوء» ← {"intent":"عدد مرات غسل الوجه في الوضوء","queries":["غسل الوجه في الوضوء","توضأ ثلاثا ثلاثا","توضأ مرتين مرتين","توضأ مرة مرة"]}
-«ينفع أصلي وأنا ما توضيت» ← {"intent":"حكم الصلاة بغير وضوء","queries":["لا تقبل صلاة بغير طهور","لا يقبل الله صلاة أحدكم إذا أحدث","الوضوء شرط الصلاة"]}
-«وش حكم الأكل وأنا واقف» ← {"intent":"الأكل قائمًا","queries":["النهي عن الشرب قائما","الأكل قائما","زجر عن الشرب قائما"]}
-«أفطر وأنا ناسي» ← {"intent":"من أكل ناسيًا وهو صائم","queries":["من نسي وهو صائم فأكل أو شرب","فليتم صومه","الأكل ناسيا في الصيام"]}${prev?`\nآخر سؤال سابق في الحوار (للسياق): ${prev}`:''}
+«كم مرة أغسل وجهي في الوضوء» ← {"intent":"عدد مرات غسل الوجه في الوضوء","queries":["غسل الوجه في الوضوء","توضأ ثلاثا ثلاثا","توضأ مرتين مرتين","توضأ مرة مرة"],"cats":["hadith","fiqh"]}
+«ينفع أصلي وأنا ما توضيت» ← {"intent":"حكم الصلاة بغير وضوء","queries":["لا تقبل صلاة بغير طهور","لا يقبل الله صلاة أحدكم إذا أحدث","الوضوء شرط الصلاة"],"cats":["hadith","fiqh"]}
+«وش حكم الأكل وأنا واقف» ← {"intent":"الأكل قائمًا","queries":["النهي عن الشرب قائما","الأكل قائما","زجر عن الشرب قائما"],"cats":["hadith","fiqh"]}
+«أفطر وأنا ناسي» ← {"intent":"من أكل ناسيًا وهو صائم","queries":["من نسي وهو صائم فأكل أو شرب","فليتم صومه","الأكل ناسيا في الصيام"],"cats":["hadith","fiqh"]}${prev?`\nآخر سؤال سابق في الحوار (للسياق): ${prev}`:''}
 السؤال: ${q}`;
 const mindMap=m=>{
   const used=[...new Set([...(m.text||'').matchAll(/\[([0-9٠-٩]+)\]/g)].map(x=>+String(x[1]).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))))].filter(n=>S.cm&&S.cm[n]);
@@ -601,17 +633,18 @@ async function askAI(q){
   const fatal=c=>['not_granted','sampling_disabled','not_declared','capability_disabled','session_expired','rate_limited','cancelled','bad_key','network'].includes(c);
   try{
     let sh=null;
-    const loading=Promise.resolve();
+    const pre=S.aiSel?[]:aiPool().filter(b=>!b.big&&!b.pages&&aiCat(b)==='hadith').slice(0,40);
+    const loading=Promise.all(pre.map(b=>loadBook(b.id).catch(()=>null)));
     let queries=[q];
     try{const r=await (S.ai.json?S.ai.json(expandPrompt(q,prevQ),{modelTier:(S.ai.custom?'default':'quick'),signal:S.aiCtl.signal}):Promise.reject({code:'invalid_json'}));
-      const qs=((r&&r.queries)||[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,6);if(qs.length){queries=[...qs,q];m.qs=qs}if(r&&typeof r.intent==='string')m.intent=r.intent.slice(0,200)}
+      m.cats=((r&&r.cats)||[]).filter(c=>AICATS.includes(c)).slice(0,3);const qs=((r&&r.queries)||[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,6);if(qs.length){queries=[...qs,q];m.qs=qs}if(r&&typeof r.intent==='string')m.intent=r.intent.slice(0,200)}
     catch(e){if(e&&fatal(e.code))throw e}
-    S.aiStatus='أبحث في الكتب…';paintLast();await loading;
-    let r;sh=await srvSearch(queries);if(sh){const ok=new Set(aiSel().map(b=>b.id));sh=sh.filter(h=>ok.has(h.book));r=await packSrvHits(sh)}if(sh);else{const sel=aiSel();S.aiStatus=sel.some(b=>b.big&&!b.pages)?'أحمّل الكتب الكبيرة (أول مرة فقط، قد يستغرق دقيقة)…':'أبحث في الكتب…';paintLast();await Promise.all(sel.map(b=>loadBook(b.id)));S.aiStatus='أبحث في الكتب…';paintLast();AISCOPE=new Set(sel.map(b=>b.id));try{r=packHits(searchMany(queries,12))}finally{AISCOPE=null}}
+    S.aiStatus='أبحث في الكتب…';paintLast();
+    let r;sh=await srvSearch(queries);if(sh){const ok=new Set(aiSel().map(b=>b.id));sh=sh.filter(h=>ok.has(h.book));r=await packSrvHits(sh)}if(sh);else{const sel=aiScope(m);m.scope=sel;const todo=sel.filter(b=>!b.pages);let dn=0;if(todo.length){S.aiStatus='أحمّل الكتب المناسبة لسؤالك (أول مرة فقط)…';paintLast()}await Promise.all(todo.map(b=>loadBook(b.id).catch(()=>null).then(()=>{dn++;if(dn%4===0||dn===todo.length){S.aiStatus='أحمّل الكتب… '+AR(dn)+' من '+AR(todo.length);paintLast()}})));await loading.catch(()=>0);S.aiStatus='أبحث في الكتب…';paintLast();AISCOPE=new Set(sel.map(b=>b.id));try{r=packHits(searchMany(queries,12))}finally{AISCOPE=null}}
     S.aiStatus='أقرأ النتائج…';paintLast();
     const hist=S.chat.slice(0,-2).filter(x=>x.text).slice(-6).map(x=>({role:x.role,content:x.text}));
     const body=`سؤال الشخص: ${q}\n${m.intent?'المقصود كما فهمناه: '+m.intent+'\n':''}\nالنصوص التي وجدها البحث (قد لا يكون بعضها ذا صلة):\n`+(r.length?r.map(x=>`[${x.n}] ${x.book}، ج${x.volume} ص${x.page}${x.hadith_no?' حديث '+x.hadith_no:''}${x.chapter?' — '+x.chapter:''}: ${x.text}`).join('\n\n'):'(لا نتائج)');
-    const res=await S.ai([{role:'user',content:aiRules()},...hist,{role:'user',content:body}],{cache:false,modelTier:(S.deep||(S.ai&&S.ai.custom))?'default':'quick',signal:S.aiCtl.signal,onText:({text})=>{m.text=text;S.aiStatus='';paintLast()}});
+    const res=await S.ai([{role:'user',content:aiRules(m.scope)},...hist,{role:'user',content:body}],{cache:false,modelTier:(S.deep||(S.ai&&S.ai.custom))?'default':'quick',signal:S.aiCtl.signal,onText:({text})=>{m.text=text;S.aiStatus='';paintLast()}});
     m.text=res.text;m.truncated=res.truncated;
   }catch(e){
     m.text=(e&&e.text)||m.text||'';
@@ -625,7 +658,7 @@ function vAssistant(){
   <p class="meta" style="margin:4px 0 12px">اسأله بكلامك العادي، حتى بالعامية: يفهم مقصودك، ويبحث في نصوص المكتبة ويجيب منها، وكل معلومة برقم مصدر تضغط عليه فتفتح الصفحة. النصوص غير مراجَعة بشريًا، فتحقّق من المصدر قبل الاعتماد.</p>
   ${!S.ai?`<div class="card empty">الباحث الذكي يحتاج مفتاحًا. اربطه من البطاقة التالية، أو جرّب <button class="link" data-act="tab" data-v="search">البحث العادي</button>.</div>${aiCfgCard()}`:`
   ${S.ai.custom&&!S.ai.shared?`<details class="card" style="margin:0 0 10px"><summary class="meta" style="cursor:pointer">إعدادات الباحث (مفتاحك)</summary>${aiCfgCard()}</details>`:''}
-  <details class="card" style="margin:0 0 10px"><summary style="cursor:pointer"><b>الكتب التي يبحث فيها</b> <span class="meta">(${AR(aiSel().length)} من ${AR(aiPool().length)})</span></summary><div class="meta" style="margin:8px 0">الكتب الكبيرة (السير، المسند، التفسير) تُحمَّل عند أول سؤال وتحتاج بعض الوقت.</div>${aiPool().map(b=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-act="aibook" data-v="${b.id}" ${aiSel().includes(b)?'checked':''}> ${esc(b.title)}${b.big?' <span class="badge">كبير</span>':''}</label>`).join('')}</details>
+  <details class="card" style="margin:0 0 10px"><summary style="cursor:pointer"><b>الكتب التي يبحث فيها</b> <span class="meta">(${S.aiSel?AR(S.aiSel.length)+' مختارة':'تلقائي'})</span></summary><div class="meta" style="margin:8px 0">الافتراضي (الأسرع): يختار الباحث الكتب المناسبة لسؤالك تلقائيًا. وإن حدّدت كتبًا بنفسك فسيبحث فيها وحدها (الكتب الكبيرة أبطأ).${S.aiSel?' <button class="link" data-act="aiauto">رجوع للاختيار التلقائي</button>':''}</div>${aiPool().map(b=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-act="aibook" data-v="${b.id}" ${S.aiSel&&S.aiSel.includes(b.id)?'checked':''}> ${esc(b.title)}${b.big?' <span class="badge">كبير</span>':''}</label>`).join('')}</details>
   ${S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}" ${i===S.chat.length-1?'id="aiLast"':''}>${m.role==='user'?esc(m.text):fmtAns(m)}</div>`).join('')}
   ${S.chat.length?'':`<div class="pills" style="flex-wrap:wrap">${sugg.map(x=>`<button class="pill" data-act="aisuggest" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`}
   ${S.aiErr?`<div class="banner" role="alert">${esc(S.aiErr)}</div>`:''}
@@ -826,7 +859,9 @@ document.addEventListener('click',e=>{const m=S.mq;const ay=e.target.closest('[d
   if(d==='next')mqPage(m.page+1);else if(d==='prev')mqPage(m.page-1);
   else if(d==='all'){m.sel=(m.pages[m.page]||[]).map(mqKey);m.tfOut=null;render()}
   else if(d==='clear'){m.sel=[];m.tfOut=null;render()}
-  else if(d==='tafsir')mqTafsir();
+  else if(d==='tafsir'){m.sheet='tafsir';mqTafsir()}
+  else if(d==='more'){m.sheet=m.sheet==='more'?'':'more';render()}
+  else if(d==='sheet0'){m.sheet='';render()}
   else if(d==='play')mqPlay();
   else if(d==='stop'){mqStop();render()}
   else if(d==='copy'){const t=mqSelAyahs().map(a=>a.text+' ﴿'+a.numberInSurah+'﴾').join(' ');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('تم النسخ')).catch(()=>toast('تعذّر النسخ'))}});
@@ -862,7 +897,8 @@ document.addEventListener('click',e=>{
      if(!c.key){toast&&toast('الصق المفتاح أولًا');break}
      try{localStorage.setItem('turath_ai',JSON.stringify(c))}catch(e){}S.ai=makeAI(c);S.aiErr='';render();break}
    case 'aiforget':{try{localStorage.removeItem('turath_ai')}catch(e){}S.ai=null;S.aiErr='';location.reload();break}
-   case 'aibook':{const pool=aiPool().map(b=>b.id);let cur=S.aiSel||aiSel().map(b=>b.id);cur=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];S.aiSel=cur.filter(x=>pool.includes(x));render();break}
+   case 'aiauto':S.aiSel=null;render();break;
+   case 'aibook':{const pool=aiPool().map(b=>b.id);let cur=S.aiSel||[];cur=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];S.aiSel=cur.filter(x=>pool.includes(x));if(!S.aiSel.length)S.aiSel=null;render();break}
    case 'deep':S.deep=!S.deep;render();break;
    case 'aistop':if(S.aiCtl)S.aiCtl.abort();break;
    case 'aiclear':S.chat=[];S.aiErr='';render();break;
