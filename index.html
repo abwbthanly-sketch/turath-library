@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 #shell{display:flex;height:100%;min-height:0}
 aside{width:236px;flex:none;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:22px 14px;gap:6px}
 .brand{display:flex;gap:10px;align-items:center;padding:0 6px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
-.brand b{display:block;font-family:var(--font-display);font-size:21px;color:var(--fg);line-height:1.3;font-weight:700}
+.brand b{display:block;font-family:var(--font-display);font-size:21px;color:var(--fg);line-height:1.3;font-weight:700;background:linear-gradient(120deg,var(--accent),var(--gold) 55%,var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .brand small{color:var(--accent);font-size:12px}
 .navbtn{display:flex;gap:12px;align-items:center;width:100%;padding:11px 12px;border-radius:10px;font-size:15px;text-align:right;color:var(--fg);border-inline-end:3px solid transparent}
 .navbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--muted)}
@@ -218,6 +218,7 @@ select.field{max-width:100%;background:var(--surface);color:var(--fg);border:1px
 .mq-bar{display:flex;gap:4px}.mq-bar .btn{flex:1;padding-inline:2px;min-width:0}
 .mq-sheet{position:absolute;inset:0;z-index:5;background:var(--surface);overflow-y:auto;padding:10px 12px 20px;border-radius:10px}
 .mq-sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;position:sticky;top:0;background:var(--surface);padding:4px 0}
+.herologo{margin:0 0 6px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.35))}
 </style>
 <div id="shell"></div>
 <script>
@@ -235,8 +236,8 @@ const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const MARK='<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#c39a45" stroke-width="1.6"><rect x="9" y="9" width="22" height="22" rx="1"/><rect x="9" y="9" width="22" height="22" rx="1" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="4"/></g></svg>';
 const NAV=[['lib','المكتبة'],['tree','الفهرس'],['full','الكتب الكاملة'],['search','البحث'],['assistant','الباحث الذكي'],['quran','المصحف'],['study','دراستي'],['browse','تصفح المكتبة'],['settings','الإعدادات']];
 // اسم الجمعية وشعارها: عدّلهما هنا (ضع في logo رابط صورة تملك حق استعمالها)
-const ORG={name:'المكتبة التراثية',sub:'المكتبة الإلكترونية',logo:''};
-const brandMark=()=>ORG.logo?`<img src="${ORG.logo.replace(/"/g,'')}" alt="" width="34" height="34">`:MARK;
+const ORG={name:'المكتبة التراثية',sub:'المكتبة الإلكترونية',logo:'logo.png'};
+const brandMark=(z)=>ORG.logo?`<img src="${ORG.logo.replace(/"/g,'')}" alt="" width="${z||46}" height="${z||46}" style="object-fit:contain" onerror="this.onerror=null;this.src='logo.svg'">`:MARK;
 const CATX={quran:{i:'quran',d:'تفسير وقراءات وعلوم القرآن'},hadith:{i:'scroll',d:'صحاح وسنن وشروح ومصطلح'},aqeeda:{i:'compass',d:'متون الاعتقاد وشروحها'},fiqh:{i:'scales',d:'فقه مقارن وأصول الفقه'},lang:{i:'lang',d:'معاجم ونحو وصرف'},seera:{i:'bank',d:'تاريخ وتراجم وأعلام'},raqaiq:{i:'heart',d:'تزكية وأعمال القلوب'}};
 const RT={white:['أبيض','#ffffff','#1d2a3a',0],raq:['رق','#f6f0dc','#2b2416',0],sepia:['سيبيا','#efdfbf','#4a3721',0],navy:['كحلي','#0f1e36','#e8e2d0',1],night:['ليل','#0f1114','#d8d4c8',1],indigo:['نيلي','#1b2250','#e6e3f2',1]};
 const FONTS={amiri:['أميري',"'Amiri','Traditional Arabic',serif"],naskh:['نسخ',"'Noto Naskh Arabic','Traditional Arabic',serif"],shahrazad:['شهرزاد',"'Scheherazade New','Traditional Arabic',serif"],cairo:['القاهرة',"'Cairo',sans-serif"]};
@@ -370,7 +371,7 @@ const usedCats=()=>CATS.filter(c=>BOOKS.some(b=>b.category===c.id));
 function vLib(){
   const list=BOOKS.filter(b=>!S.cat||b.category===S.cat);
   const chapters=BOOKS.reduce((n,b)=>n+(b.toc_items||0),0);
-  return `<section class="hero pad"><div class="kicker">${esc(ORG.sub)}</div><h1>${esc(ORG.name)}</h1>
+  return `<section class="hero pad"><div class="herologo">${brandMark(92)}</div><div class="kicker">${esc(ORG.sub)}</div><h1>${esc(ORG.name)}</h1>
    <p>فهرس أمهات كتب التراث مع قارئ عربي وأدوات دراسة.</p>
    <div class="divider"><i></i><span></span><span></span><i></i></div>
    <form class="hsearch" data-form="hsearch"><button type="submit" class="gold">بحث</button><input id="hq" placeholder="ابحث في العناوين والمتون والمؤلفين..." aria-label="بحث"></form>
@@ -500,13 +501,21 @@ const STOPN=new Set(['من','في','على','عن','الي','ما','ماذا','�
 const qTokens=q=>[...new Set(norm(q).split(' ').map(t=>t.replace(/^(وال|بال|كال|فال|لل|ال)/,'')).filter(t=>t.length>=2&&!STOPN.has(t)))];
 let AISCOPE=null;
 function searchLib(q,limit=8,bookSub=''){
-  const ts=qTokens(q);if(!ts.length)return [];const need=ts.length<=2?ts.length:Math.ceil(ts.length*0.7),bn=bookSub?norm(bookSub):'',out=[];
+  const ts=qTokens(q);if(!ts.length)return [];const need=ts.length<=2?ts.length:Math.ceil(ts.length*0.7),bn=bookSub?norm(bookSub):'',out=[],df=new Array(ts.length).fill(0);let N=0;
   for(const b of BOOKS){if(!b.pages)continue;if(AISCOPE&&!AISCOPE.has(b.id))continue;if(bn&&!norm(b.title).includes(bn))continue;
-    for(let i=0;i<b.pages.length;i++)for(const p of b.pages[i].ps){let mc=0,sc=0;for(const t of ts){if(p.n.includes(t)){mc++;sc+=2}else if(p.cc&&p.cc.includes(t)){mc++;sc+=1}}if(mc>=need)out.push({b,i,p,sc})}}
+    for(let i=0;i<b.pages.length;i++)for(const p of b.pages[i].ps){N++;let mc=0,m=0;for(let k=0;k<ts.length;k++){const t=ts[k];if(p.n.includes(t)){mc++;m|=(1<<k);df[k]++}else if(p.cc&&p.cc.includes(t)){mc+=0.5;m|=(1<<k)}}if(mc>=need)out.push({b,i,p,m})}}
+  const idf=df.map(d=>Math.log(1+(N-d+0.5)/(d+0.5)));
+  for(const h of out){let sc=0;const n=h.p.n,pos=[];for(let k=0;k<ts.length;k++){if(h.m&(1<<k)){sc+=idf[k];pos.push(n.indexOf(ts[k]))}else pos.push(-1)}
+    for(let k=0;k+1<ts.length;k++){const x=pos[k],y=pos[k+1];if(x>=0&&y>=0&&Math.abs(y-x)<=22)sc+=0.6*Math.min(idf[k],idf[k+1])}
+    h.ts=ts;const len=h.p.x.length;if(len<60)sc*=0.7;else if(len>1800)sc*=0.85;const bid=h.b.id;sc*=/^\d+(bukhari|muslim)-/.test(bid)?1.25:/^\d+(abudawud|tirmidhi|nasai|ibnmaja|malik)/.test(bid)?1.1:1;h.sc=sc;h.nsc=sc/(idf.reduce((a,x)=>a+x,0)||1)}
   out.sort((a,b)=>b.sc-a.sc||a.p.x.length-b.p.x.length);return out.slice(0,limit)}
 function searchMany(qs,limit=12){const map=new Map();
-  for(const q of qs)for(const h of searchLib(q,10)){const k=h.b.id+'|'+h.p.id,o=map.get(k);if(o)o.sc+=h.sc+1;else map.set(k,{...h})}
+  for(const q of qs)for(const h of searchLib(q,10)){const k=h.b.id+'|'+h.p.id,o=map.get(k);if(o){o.sc+=h.nsc+0.3;o.nq=(o.nq||1)+1;o.ts=[...new Set([...(o.ts||[]),...h.ts])]}else map.set(k,{...h,sc:h.nsc,nq:1})}
   return [...map.values()].sort((a,b)=>b.sc-a.sc||a.p.x.length-b.p.x.length).slice(0,limit)}
+function excerpt(h,max=560){const x=h.p.x;if(x.length<=max)return x;const ts=h.ts||[];if(!ts.length)return x.slice(0,max);
+  const w=x.split(/\s+/),W=Math.max(30,Math.round(max/7)),hit=w.map(t=>{const n=norm(t);return ts.some(k=>n.includes(k))?1:0});
+  let best=0,bi=0,cur=0;for(let i=0;i<w.length;i++){cur+=hit[i];if(i>=W)cur-=hit[i-W];if(cur>best){best=cur;bi=Math.max(0,i-W+1)}}
+  if(!best)return x.slice(0,max);let o=w.slice(bi,bi+W).join(' ');if(o.length>max)o=o.slice(0,max);return (bi>0?'… ':'')+o+(bi+W<w.length?' …':'')}
 const citeKey={};
 async function srvSearch(queries){
   const base=(S.srv&&S.srv.url)||'';if(S.noSrvSearch)return null;
@@ -521,7 +530,7 @@ async function packSrvHits(hits){const out=[];
     out.push({n,book:b.title,volume:h.v,page:h.p,hadith_no:null,chapter:h.chap||'',text:(h.text||'').slice(0,420)})}
   return out}
 function packHits(hits){return hits.map(h=>{const k=h.b.id+'|'+h.p.id;let n=citeKey[k];if(!n){n=++S.cn;citeKey[k]=n;S.cites[n]={id:h.b.id,pi:h.i};(S.cm=S.cm||{})[n]={b:h.b.title,v:h.b.pages[h.i].v,p:h.b.pages[h.i].p,c:h.p.cr||''}}
-  const pg=h.b.pages[h.i];return {n,book:h.b.title,volume:pg.v,page:pg.p,hadith_no:h.p.num||null,chapter:h.p.cr||'',text:h.p.x.slice(0,420)}})}
+  const pg=h.b.pages[h.i];return {n,book:h.b.title,volume:pg.v,page:pg.p,hadith_no:h.p.num||null,chapter:h.p.cr||'',text:excerpt(h)}})}
 const textBooks=()=>BOOKS.filter(b=>!b.big&&(!b.custom||b.server||b.src.kind==='text'));
 const aiPool=()=>BOOKS.filter(b=>b.big?!b.custom:(!b.custom||b.server||b.src.kind==='text'));
 const aiSel=()=>{const pool=aiPool();if(!S.aiSel)return pool.filter(b=>!b.big);return pool.filter(b=>S.aiSel.includes(b.id))};
@@ -684,7 +693,7 @@ function vBrowse(){return `<section class="sec pad"><div class="statrow">
 function vSettings(){return `<section class="sec pad"><h2 class="calli">الإعدادات</h2>
   <div class="card" style="margin-top:14px"><h2><span class="catico light" style="width:34px;height:34px">${ic('settings')}</span>إعدادات القراءة الافتراضية</h2>${settingsBody()}</div>
   <div class="card"><button class="btn" style="width:100%;text-align:right;margin-bottom:8px" data-act="tab" data-v="tree">الفهرس الشجري</button><button class="btn" style="width:100%;text-align:right" data-act="tab" data-v="search">البحث في المكتبة</button></div>
-  <div class="card"><h2>عن المكتبة</h2><div class="logobox">${brandMark()}<div style="color:#1d2a3a;margin-top:6px;font-size:14px">${esc(ORG.name)}</div></div>
+  <div class="card"><h2>عن المكتبة</h2><div class="logobox">${brandMark(110)}<div style="color:#1d2a3a;margin-top:6px;font-size:14px">${esc(ORG.name)}</div></div>
    <p class="fnote">${esc(ORG.name)} — ${esc(ORG.sub)}: فهرس رقمي لأمهات كتب التراث الإسلامي، مع قارئ بخطوط عربية وسمات قراءة، وأدوات دراسة: تظليل بالألوان وملاحظات وعلامات مرجعية ونسخ مع العزو.</p>
    <div class="banner">${SRC_NOTE}<br>المصدر: <a href="https://github.com/OpenITI/RELEASE" target="_blank" rel="noopener">OpenITI</a>.</div></div></section>`}
 function settingsBody(){const r=RT[S.rt];return `<div class="row">${Object.entries(RT).map(([k,v])=>`<button class="pill ${S.rt===k?'on':''}" data-act="rt" data-v="${k}"><i class="sw" style="background:${v[1]}"></i>${v[0]}</button>`).join('')}</div>
@@ -821,7 +830,7 @@ function render(){
    ${(S.admin?NAV.concat([['admin','إدارة المكتبة']]):NAV).map(([k,l])=>`<button class="navbtn" data-act="tab" data-v="${k}" ${cur(k)}>${ic(k)}${l}</button>`).join('')}
    <div class="waqf"><b>نسخة تجريبية</b>نصوص OpenITI غير مراجعة بشرياً. بترخيص CC BY-NC-SA 4.0.</div></aside>
   <div class="col">
-   <div class="topbar pad"><span class="mobbrand">${esc(ORG.name)}</span><span class="row"><button class="circ" data-act="back" aria-label="رجوع">${ic('back')}</button><button class="circ" data-act="tab" data-v="search" aria-label="بحث">${ic('search')}</button></span></div>
+   <div class="topbar pad"><span class="mobbrand" style="display:flex;align-items:center;gap:8px">${brandMark(34)}<span>${esc(ORG.name)}</span></span><span class="row"><button class="circ" data-act="back" aria-label="رجوع">${ic('back')}</button><button class="circ" data-act="tab" data-v="search" aria-label="بحث">${ic('search')}</button></span></div>
    ${S.tabs.length?`<div class="tabsbar pad">${S.tabs.map(t=>`<span class="btab ${S.active===t.id?'on':''}"><button data-act="switch" data-v="${t.id}">${esc(book(t.id).title)}</button><button data-act="close" data-v="${t.id}" aria-label="إغلاق التبويب">×</button></span>`).join('')}</div>`:''}
    <div class="main ${reading?'reading':''}">${body}</div>
    ${reading?'':`<form class="askbar" data-form="ask"><button type="submit" class="gold">اسأل</button><input id="ask" value="${esc(S.aq||'')}" placeholder="اسأل المساعد أي شيء..." aria-label="اسأل المساعد"></form>`}
